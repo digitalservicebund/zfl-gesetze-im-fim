@@ -1,0 +1,74 @@
+{% macro render_norms_list(elis) %}
+<ul class="norms-list children" style="display: none;">
+    {% for eli in elis %}
+    <li class="norm" data-eli="{{ eli }}">
+        {% set rechtsgrundlagen = get_rechtsgrundlagen_for_norm(eli) %}
+        {% if rechtsgrundlagen %}
+        {{ render_rechtsgrundlagen(eli, rechtsgrundlagen) }}
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+
+{# MACRO TO RENDER A LIST OF RECHTSGRUNDLAGEN #}
+{% macro render_rechtsgrundlagen(eli, rechtsgrundlagen) %}
+<div class="rechtsgrundlagen" id="rg-list-{{ eli }}">
+    <div class="node-header" onclick="toggleNode('rg-list-{{ eli }}')">
+        <span class="expand-icon">▶</span>
+        <span class="name">{{ get_norm_title(eli) }}</span>
+    </div>
+
+    <ul class="children" style="display: none;">
+        {% for rg in rechtsgrundlagen | sort %}
+        <li>
+            <div class="name">{{ rg }}</div>
+            <ul>
+                {% for service in get_services_by_rechtsgrundlage(rg) %}
+                <li>
+                    <a href="https://fimportal.de/services/{{ service.get('leistungsschluessel') }}" target="_blank">
+                        {{ service['title'] }}
+                    </a>
+                    {% set processes = get_processes_by_id(service.get('leistungsschluessel')) %}
+                    {% if processes %}
+                        <div class="processes">Prozesse
+                            <ul>
+                                {% for process in processes %}
+                                <li>
+                                    <a href="{{ build_process_link(process) }}" target="_blank">
+                                        {{ process['name'] }}
+                                    </a>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endmacro %}
+
+{# MAIN LOGIC #}
+
+{% set elis = get_elis_for_fna_code(node.code) %}
+{% if elis %}
+<div id="norms-list-{{node.code}}">
+    <div class="node-header" onclick="toggleNode('norms-list-{{node.code}}')">
+        <span class="expand-icon">▶</span>
+        {% trans count=elis|length %}
+        1 Norm mit Leistungen
+        {% pluralize %}
+        {{ count }} Normen mit Leistungen
+        {% endtrans %}
+    </div>
+
+    {{ render_norms_list(elis) }}
+
+
+</div>
+{% endif %}

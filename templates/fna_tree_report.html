@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FNA Tree Structure Report</title>
+    <link rel="stylesheet" href="../templates/styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Normen und ihre Leistungen</h1>
+            <p>Kategorien der Fundstellennachweise (FNA) mit dazugehörigen Normen und Leistungen aus dem FIM-Katalog</p>
+        </div>
+        
+        <div class="summary">
+            <div class="summary-stats">
+                <div class="summary-stat">
+                    <div class="number">{{ total_stats.rechtsgrundlagen_count }}</div>
+                    <div class="label">Rechtsgrundlagen</div>
+                </div>
+                <div class="summary-stat">
+                    <div class="number">{{ total_stats.services_count }}</div>
+                    <div class="label">Leistungen</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn btn-primary" onclick="expandAll()">Alle aufklappen</button>
+            <button class="btn btn-secondary" onclick="collapseAll()">Alle zuklappen</button>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-badge rechtsgrundlagen-badge"></div>
+                    <span>Rechtsgrundlagen</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-badge services-badge"></div>
+                    <span>Leistungen</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tree-container">
+            {% for code, node in tree.items()|sort %}
+                {% include 'tree_node.html' %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        function toggleNode(nodeId) {
+            const node = document.getElementById(nodeId);
+            const children = node.querySelector('.children');
+            const expandIcon = node.querySelector('.expand-icon');
+            
+            if (children) {
+                const isExpanded = children.style.display !== 'none';
+                children.style.display = isExpanded ? 'none' : 'block';
+                node.classList.toggle('expanded', !isExpanded);
+            }
+        }
+        
+        function expandAll() {
+            const children = document.querySelectorAll('.children');
+            const nodes = document.querySelectorAll('.tree-node');
+            
+            children.forEach(child => {
+                child.style.display = 'block';
+            });
+            
+            nodes.forEach(node => {
+                node.classList.add('expanded');
+            });
+        }
+        
+        function collapseAll() {
+            const children = document.querySelectorAll('.children');
+            const nodes = document.querySelectorAll('.tree-node');
+            
+            children.forEach(child => {
+                child.style.display = 'none';
+            });
+            
+            nodes.forEach(node => {
+                node.classList.remove('expanded');
+            });
+        }
+        
+        // Initialize: expand root nodes
+        document.addEventListener('DOMContentLoaded', function() {
+            const rootNodes = document.querySelectorAll('.tree-node[data-level="0"]');
+            rootNodes.forEach(node => {
+                const children = node.querySelector('.children');
+                if (children) {
+                    children.style.display = 'block';
+                    node.classList.add('expanded');
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

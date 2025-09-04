@@ -1,0 +1,70 @@
+{% macro render_node(node, level=0) %}
+    {% set node_count = node.get('node_count', {'eli_count': 0, 'rechtsgrundlagen_count': 0, 'services_count': 0}) %}
+    {% set has_children = node.children|length > 0 %}
+    {% set node_id = 'node_' + node.code %}
+    
+    {# Determine if node has data #}
+    {% set has_data = (node_count.eli_count > 0 or node_count.rechtsgrundlagen_count > 0 or node_count.services_count > 0) %}
+    
+    {# CSS classes #}
+    {% set classes = ['tree-node'] %}
+    {% if has_children %}
+        {% set _ = classes.append('has-children') %}
+    {% endif %}
+    {% if has_data %}
+        {% set _ = classes.append('has-data') %}
+    {% endif %}
+    
+    {# Expand/collapse icon #}
+    {% set expand_icon = '' %}
+    {% if has_children %}
+        {% set expand_icon = '<span class="expand-icon">▶</span>' %}
+    {% endif %}
+    
+    {# Statistics badges #}
+    {% set stats_html = '' %}
+    {% if has_data %}
+        {% set stats_html %}
+            <div class="stats">
+                <span class="badge rechtsgrundlagen-badge" title="Rechtsgrundlagen">{{ node_count.rechtsgrundlagen_count }}</span>
+                <span class="badge services-badge" title="Services">{{ node_count.services_count }}</span>
+                {% if node_count.processes_count %}
+                <span class="badge processes-badge" title="Processes">{{ node_count.processes_count }}</span>
+                {% endif %}
+            </div>
+        {% endset %}
+    {% endif %}
+    
+    {# Node content #}
+    {% set node_html %}
+        <div class="node-content">
+            <span class="node-code">{{ node.code }}</span>
+            <span class="node-description">{{ node.description }}</span>
+            {{ stats_html }}
+        </div>
+    {% endset %}
+
+    
+    {# Children #}
+    {% set children_html = '' %}
+    {% if has_children %}
+        {% set children_html %}
+            <div class="children" style="display: none;">
+                {% for child_code, child_node in node.children.items()|sort %}
+                    {{ render_node(child_node, level + 1) }}
+                {% endfor %}
+            </div>
+        {% endset %}
+    {% endif %}
+    
+    <div class="{{ classes|join(' ') }}" data-level="{{ level }}" id="{{ node_id }}">
+        <div class="node-header" onclick="toggleNode('{{ node_id }}')">
+            {{ expand_icon|safe }}
+            {{ node_html|safe }}
+        </div>
+        {% include "norms.html" %}
+        {{ children_html|safe }}
+    </div>
+{% endmacro %}
+
+{{ render_node(node) }} 
