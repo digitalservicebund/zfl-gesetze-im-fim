@@ -9,7 +9,7 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Normen und ihre Leistungen</h1>
+            <h1>Normen, Leistungen und Prozesse</h1>
             <p>Kategorien der Fundstellennachweise (FNA) mit dazugehörigen Normen und Leistungen aus dem FIM-Katalog</p>
         </div>
         
@@ -22,6 +22,10 @@
                 <div class="summary-stat">
                     <div class="number">{{ total_stats.services_count }}</div>
                     <div class="label">Leistungen</div>
+                </div>
+                <div class="summary-stat">
+                    <div class="number">{{ total_stats.processes_count }}</div>
+                    <div class="label">Prozesse</div>
                 </div>
             </div>
         </div>
@@ -38,6 +42,10 @@
                 <div class="legend-item">
                     <div class="legend-badge services-badge"></div>
                     <span>Leistungen</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-badge processes-badge"></div>
+                    <span>Prozesse</span>
                 </div>
             </div>
         </div>

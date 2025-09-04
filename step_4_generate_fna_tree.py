@@ -10,7 +10,7 @@ import json
 import os
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from typing import Any, Dict, List, Tuple
 
 # Add the current directory to Python path to import from step_1_scraper.py
@@ -170,17 +170,10 @@ def generate_html_content(tree: Dict[str, Any], total_stats: NodeCount, **kwargs
     template = env.get_template('fna_tree_report.html')
 
     # Convert NodeCount dataclass to dict for template
-    total_stats_dict = {
-        'eli_count': total_stats.eli_count,
-        'rechtsgrundlagen_count': total_stats.rechtsgrundlagen_count,
-        'services_count': total_stats.services_count,
-        # 'norm_data_by_eli': norm_data_by_eli
-    }
-
     # Render the template
     html_content = template.render(
         tree=tree,
-        total_stats=total_stats_dict,
+        total_stats=(asdict(total_stats)),
         **kwargs
     )
 
@@ -221,6 +214,7 @@ def main():
         total_stats.eli_count += node_count.eli_count
         total_stats.rechtsgrundlagen_count += node_count.rechtsgrundlagen_count
         total_stats.services_count += node_count.services_count
+        total_stats.processes_count += node_count.processes_count
 
     print(f"Total ELI count: {total_stats.eli_count}")
     print(f"Total rechtsgrundlagen count: {total_stats.rechtsgrundlagen_count}")
@@ -258,6 +252,16 @@ def main():
         detail_level = process.get("detaillierungsstufe")
         return f"https://fimportal.de/processes/{process_id}/{version}/{detail_level}?resource=process"
 
+    def get_service_count(rechtsgrundlagen: List[str]):
+        services = []
+        for rg in rechtsgrundlagen:
+            services.extend(get_services_by_rechtsgrundlage(rg))
+        count = 0
+        for service in services:
+            proc = get_processes_by_id(service.get('leistungsschluessel'))
+            count += len(proc)
+        return count
+
     # Generate HTML report
     print("Generating HTML report...")
     html_content = generate_html_content(tree, total_stats,
@@ -266,7 +270,8 @@ def main():
                                          get_rechtsgrundlagen_for_norm=get_rechtsgrundlagen_for_norm,
                                          get_services_by_rechtsgrundlage=get_services_by_rechtsgrundlage,
                                          get_processes_by_id=get_processes_by_id,
-                                         build_process_link=build_process_link
+                                         build_process_link=build_process_link,
+                                         get_service_count=get_service_count
                                          )
 
     # Save the report

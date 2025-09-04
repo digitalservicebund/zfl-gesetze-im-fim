@@ -16,8 +16,20 @@
 {% macro render_rechtsgrundlagen(eli, rechtsgrundlagen) %}
 <div class="rechtsgrundlagen" id="rg-list-{{ eli }}">
     <div class="node-header" onclick="toggleNode('rg-list-{{ eli }}')">
-        <span class="expand-icon">▶</span>
-        <span class="name">{{ get_norm_title(eli) }}</span>
+        <div class="node-content">
+            <span class="expand-icon">▶</span>
+            <span class="node-description">{{ get_norm_title(eli) }}</span>
+
+            <div class="stats">
+
+                {% set service_count = get_service_count(rechtsgrundlagen) %}
+                {% if service_count > 0 %}
+                <span class="badge processes-badge" title="Prozesse">{{ get_service_count(rechtsgrundlagen) }}</span>
+                {% endif %}
+            </div>
+
+        </div>
+
     </div>
 
     <ul class="children" style="display: none;">
