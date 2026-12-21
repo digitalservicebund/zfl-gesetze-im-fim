@@ -141,19 +141,19 @@ class FIMScraper:
     
     def fetch_services_with_cache(self) -> List[RawServiceData]:
         # Try to load services from cached JSON file first
-        services_list: Optional[List[RawServiceData]] = load_raw_services_from_json("data/raw_services_list.json")
+        services_list: Optional[List[RawServiceData]] = load_raw_services_from_json("data/leistung-steckbriefe.json")
         
         # If no cached data, fetch from API
         if services_list is None:
             logger.info("Starting FIM API scraping...")
-            services_list = self.fetch_items('/api/v0/services')
+            services_list = self.fetch_items('v1/leistung-steckbriefe')
             # Save raw services list to JSON for future use
-            export_to_json(services_list, "data/raw_services_list.json")
+            export_to_json(services_list, "data/leistung-steckbriefe.json")
         return services_list
 
     def fetch_processes(self):
-        processes_list: Optional[List] = self.fetch_items('/api/v0/processes')
-        export_to_json(processes_list, "data/raw_processes_list.json")
+        processes_list: Optional[List] = self.fetch_items('v0/processes')
+        export_to_json(processes_list, "data/processes.json")
 
 
 
@@ -166,7 +166,7 @@ def main():
     )
     
     try:
-        # scraper.fetch_services_with_cache()
+        scraper.fetch_services_with_cache()
         scraper.fetch_processes()
     except Exception as e:
         logger.error(f"Scraping failed: {e}")

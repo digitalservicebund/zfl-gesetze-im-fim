@@ -16,19 +16,17 @@ def generate_html_with_real_data():
     """Generate HTML verification file with real data from the scraper"""
     
     # Load the raw services data
-    with open('data/raw_services_list.json', 'r', encoding='utf-8') as f:
+    with open('data/leistung-steckbriefe.json', 'r', encoding='utf-8') as f:
         data = json.load(f)
     
-    services = data.get('services', [])
+    services = data.get('items', [])
     
     # Find services with rechtsgrundlagen
     services_with_rechtsgrundlagen = [
         service for service in services 
         if service.get('rechtsgrundlagen') and service['rechtsgrundlagen'].strip()
     ]
-    
-    sample_services = services_with_rechtsgrundlagen
-    
+        
     # # Get some random samples
     # if len(services_with_rechtsgrundlagen) > 20:
     #     sample_services = random.sample(services_with_rechtsgrundlagen, 20)
@@ -36,11 +34,11 @@ def generate_html_with_real_data():
     #     sample_services = services_with_rechtsgrundlagen
     
     # Sort by length of rechtsgrundlagen to show variety
-    sample_services.sort(key=lambda x: len(x.get('rechtsgrundlagen', '')), reverse=True)
+    services_with_rechtsgrundlagen.sort(key=lambda x: len(x.get('rechtsgrundlagen', '')), reverse=True)
     
     # Generate test cases from real data
     test_cases = []
-    for i, service in enumerate(sample_services):  # Limit to 15 for readability
+    for i, service in enumerate(services_with_rechtsgrundlagen):  # Limit to 15 for readability
         test_cases.append({
             "id": service.get("leistung_id"),
             'title': service.get('title', 'Unknown Service'),
@@ -200,10 +198,11 @@ def generate_html_with_real_data():
 </html>'''
     
     # Write the HTML file
-    with open('verify_parsing_real_data.html', 'w', encoding='utf-8') as f:
+    filename = 'verify_parsing_real_data.html'
+    with open(filename, 'w', encoding='utf-8') as f:
         f.write(html_content)
     
-    print(f"Generated verification HTML with {len(test_cases)} real examples")
+    print(f"Generated verification HTML {filename} with {len(test_cases)} real examples")
     print(f"Found {len(services_with_rechtsgrundlagen)} services with rechtsgrundlagen out of {len(services)} total services")
 
 if __name__ == "__main__":
