@@ -29,7 +29,6 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from utils import (
     build_law_choice,
-    check_abbreviation_match,
     split_reference,
     split_rechtsgrundlagen_str,
 )
@@ -64,6 +63,82 @@ def article_key(article: str) -> tuple:
     """Sort references by their numbers, ignoring '§' vs '§§' etc."""
     numbers = [int(n) for n in re.findall(r"\d+", article)]
     return (numbers or [sys.maxsize], article.lower())
+
+
+MIN_PREFIX_WORDS = 2
+MIN_PREFIX_CHARS = 15
+# Function words a shared prefix should not end on ("Eichung für" -> "Eichung")
+_TRAILING_STOPWORDS = {
+    "ab", "als", "am", "an", "auf", "aus", "bei", "bis", "das", "dem", "den", "der", "des", "die",
+    "durch", "ein", "eine", "einem", "einen", "einer", "eines", "für", "gegen", "im", "in", "mit",
+    "nach", "ohne", "oder", "sowie", "über", "um", "und", "unter", "vom", "von", "wegen", "zu", "zum", "zur",
+}
+_SEPARATORS = ",;:-–(/ "
+
+
+def _common_word_prefix(a: str, b: str) -> str:
+    """Longest common prefix of a and b that ends at a word boundary, without trailing separators."""
+    words = []
+    for wa, wb in zip(a.split(), b.split()):
+        if wa != wb:
+            break
+        words.append(wa)
+    while words and (words[-1].lower() in _TRAILING_STOPWORDS or not words[-1].strip(_SEPARATORS)):
+        words.pop()
+    return " ".join(words).rstrip(_SEPARATORS)
+
+
+def _is_usable_prefix(prefix: str) -> bool:
+    return len(prefix.split()) >= MIN_PREFIX_WORDS and len(prefix) >= MIN_PREFIX_CHARS
+
+
+def group_by_prefix(services: List[dict]) -> List[dict]:
+    """Group services whose names share a common word prefix.
+
+    Returns tree nodes: {"service": s} for a single service, or
+    {"label": prefix, "service": s or None, "children": [{"service": s, "suffix": "..."}]}
+    where "service" is set if one of the services is named exactly like the prefix.
+    """
+    ordered = sorted(services, key=lambda s: s["name"].lower())
+    clusters: List[List[dict]] = []
+    prefix = ""
+    for service in ordered:
+        if clusters:
+            candidate = _common_word_prefix(prefix, service["name"])
+            if _is_usable_prefix(candidate):
+                clusters[-1].append(service)
+                prefix = candidate
+                continue
+        clusters.append([service])
+        prefix = service["name"]
+
+    nodes = []
+    for cluster in clusters:
+        if len(cluster) == 1:
+            nodes.append({"service": cluster[0]})
+            continue
+        label = cluster[0]["name"]
+        for s in cluster[1:]:
+            label = _common_word_prefix(label, s["name"])
+        head = next((s for s in cluster if s["name"].rstrip(_SEPARATORS) == label), None)
+        children = [
+            {"service": s, "suffix": s["name"][len(label):].lstrip(_SEPARATORS)}
+            for s in cluster if s is not head
+        ]
+        nodes.append({"label": label, "service": head, "children": children})
+    return nodes
+
+
+def process_suffix(service_name: str, process_name: str) -> Optional[str]:
+    """Rest of the process name if it shares a usable word prefix with its service's name.
+
+    E.g. service "Anlagen zur Feuerbestattung - Anzeige der Inbetriebnahme Entgegennahme" and
+    process "Anlagen zur Feuerbestattung - Anzeige der Inbetriebnahme bearbeiten" -> "bearbeiten".
+    """
+    prefix = _common_word_prefix(service_name, process_name)
+    if not _is_usable_prefix(prefix):
+        return None
+    return process_name[len(prefix):].lstrip(_SEPARATORS) or None
 
 
 def copy_assets() -> None:
@@ -132,26 +207,27 @@ def main() -> None:
             "services": {},  # leistungsschluessel -> {service, articles, whole}
         })
 
-    # rechtsgrundlage -> law index (re-apply abbreviation check, which step 3 records but does not enforce)
-    rg_to_law: Dict[str, int] = {}
-    rejected = 0
-    for result in matching_data["matching_results"]:
-        if result["match"] not in choice_to_law:
-            continue
-        if not check_abbreviation_match(result["rechtsgrundlage"], result["match"]):
-            rejected += 1
-            continue
-        rg_to_law[result["rechtsgrundlage"]] = choice_to_law[result["match"]]
+    # rechtsgrundlage -> law index (matching_results holds only the matches step 3 accepted)
+    rg_to_law: Dict[str, int] = {
+        result["rechtsgrundlage"]: choice_to_law[result["match"]]
+        for result in matching_data["matching_results"]
+        if result["match"] in choice_to_law
+    }
+    rejected = len(matching_data.get("rejected_results", []))
 
     unmatched_services = []
     matched_refs = unmatched_refs = 0
     for service in services_data["items"]:
         key = service["leistungsschluessel"]
+        name = service["title"] or service["leistungsbezeichnung"] or key
         service_view = {
-            "name": service["title"] or service["leistungsbezeichnung"] or key,
+            "name": name,
             "key": key,
             "url": SERVICE_URL.format(id=key),
-            "processes": sorted(processes_by_key.get(key, []), key=lambda p: p["name"].lower()),
+            "processes": sorted(
+                ({**p, "suffix": process_suffix(name, p["name"])} for p in processes_by_key.get(key, [])),
+                key=lambda p: p["name"].lower(),
+            ),
         }
         unmatched = []
         for rg in split_rechtsgrundlagen_str(service["rechtsgrundlagen"]):
@@ -178,11 +254,16 @@ def main() -> None:
         law["whole"] = sorted(
             (e["service"] for e in entries if e["whole"]), key=lambda s: s["name"].lower()
         )
-        partial = [
-            {**e["service"], "articles": sorted(e["articles"], key=article_key)}
-            for e in entries if not e["whole"]
+        law["partial"] = [e["service"] for e in entries if not e["whole"]]
+        by_article: Dict[str, List[dict]] = {}
+        for e in entries:
+            if not e["whole"]:
+                for article in e["articles"]:
+                    by_article.setdefault(article, []).append(e["service"])
+        law["articles"] = [
+            {"article": article, "nodes": group_by_prefix(by_article[article])}
+            for article in sorted(by_article, key=article_key)
         ]
-        law["partial"] = sorted(partial, key=lambda s: (article_key(s["articles"][0]), s["name"].lower()))
         law["service_count"] = len(law["whole"]) + len(law["partial"])
         law["process_count"] = sum(len(s["processes"]) for s in law["whole"] + law["partial"])
 

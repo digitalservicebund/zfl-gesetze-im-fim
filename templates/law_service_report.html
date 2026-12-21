@@ -1,18 +1,35 @@
 {% extends "report_base.html" %}
-{% macro service_node(service, articles=None) -%}
+{% macro service_link(service, label=None) -%}
+{% if label %}<span class="tree-ellipsis" aria-hidden="true">… </span>{% endif %}<a class="kern-link tree-service" href="{{ service.url }}" target="_blank" rel="noopener">{% if label %}<span class="kern-sr-only">{{ service.name }}</span><span aria-hidden="true">{{ label }}</span>{% else %}{{ service.name }}{% endif %}</a>
+<span class="tree-key">{{ service.key }}</span>
+{%- endmacro %}
+
+{% macro process_items(service) -%}
+{%- for process in service.processes %}
+<li class="tree-process"><span class="kern-badge kern-badge--small kern-badge--info"><span class="kern-label">Prozess</span></span> {% if process.suffix %}<span class="tree-ellipsis" aria-hidden="true">… </span>{% endif %}<a class="kern-link" href="{{ process.url }}" target="_blank" rel="noopener" title="{{ process.name }}">{% if process.suffix %}<span class="kern-sr-only">{{ process.name }}</span><span aria-hidden="true">{{ process.suffix }}</span>{% else %}{{ process.name }}{% endif %}</a> <span class="tree-key">v{{ process.version }}</span>
+{%- if process.variants | length > 1 %} <span class="variants muted">Verwaltungspolitische Kodierung: {% for v in process.variants %}<a class="kern-link" href="{{ v.url }}" target="_blank" rel="noopener">{{ v.code }}</a>{% endfor %}</span>{% endif %}</li>
+{%- endfor %}
+{%- endmacro %}
+
+{% macro service_node(service, suffix=None) -%}
 <li>
-    <a class="kern-link tree-service" href="{{ service.url }}" target="_blank" rel="noopener">{{ service.name }}</a>
-    {%- if articles %} <span class="tree-article">({{ articles | join(', ') }})</span>{% endif %}
-    <span class="tree-key">{{ service.key }}</span>
+    {{ service_link(service, suffix) }}
     {%- if service.processes %}
-    <ul>
-        {%- for process in service.processes %}
-        <li class="tree-process"><span class="kern-badge kern-badge--small kern-badge--info"><span class="kern-label">Prozess</span></span> <a class="kern-link" href="{{ process.url }}" target="_blank" rel="noopener">{{ process.name }}</a> <span class="tree-key">v{{ process.version }}</span>
-        {%- if process.variants | length > 1 %} <span class="variants muted">Verwaltungspolitische Kodierung: {% for v in process.variants %}<a class="kern-link" href="{{ v.url }}" target="_blank" rel="noopener">{{ v.code }}</a>{% endfor %}</span>{% endif %}</li>
-        {%- endfor %}
-    </ul>
+    <ul>{{ process_items(service) }}</ul>
     {%- endif %}
 </li>
+{%- endmacro %}
+
+{% macro prefix_node(node) -%}
+{%- if node.children %}
+<li>
+    {%- if node.service %}{{ service_link(node.service) }}{% else %}<span class="tree-prefix">{{ node.label }}</span>{% endif %}
+    <ul>
+        {%- if node.service %}{{ process_items(node.service) }}{% endif %}
+        {%- for child in node.children %}{{ service_node(child.service, child.suffix) }}{% endfor %}
+    </ul>
+</li>
+{%- else %}{{ service_node(node.service) }}{% endif %}
 {%- endmacro %}
 
 {% block intro %}
@@ -90,20 +107,20 @@
             <ul class="tree kern-body">
                 {%- if law.whole %}
                 <li>
-                    <span class="tree-group">Gilt für das gesamte Gesetz</span>
+                    <span class="tree-group">Leistungen zum gesamten Gesetz</span>
                     <ul>
                         {%- for service in law.whole %}{{ service_node(service) }}{% endfor %}
                     </ul>
                 </li>
                 {%- endif %}
-                {%- if law.partial %}
+                {%- for group in law.articles %}
                 <li>
-                    <span class="tree-group">Gilt für einzelne Vorschriften</span>
+                    <span class="tree-group">{{ group.article }}</span>
                     <ul>
-                        {%- for service in law.partial %}{{ service_node(service, service.articles) }}{% endfor %}
+                        {%- for node in group.nodes %}{{ prefix_node(node) }}{% endfor %}
                     </ul>
                 </li>
-                {%- endif %}
+                {%- endfor %}
             </ul>
             <p class="gii-link"><a class="kern-link" href="{{ law.url }}" target="_blank" rel="noopener">Gesetzestext auf gesetze-im-internet.de</a></p>
         </li>

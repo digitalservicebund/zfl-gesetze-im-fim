@@ -18,6 +18,7 @@ logger = getLogger(__name__)
 class MainFileData:
     doc_title: str
     short_title: str
+    short_name: Optional[str]
     url: Optional[str]
     internal_short_title: Optional[str]
     inkraft: Optional[str]
@@ -71,6 +72,7 @@ def parse_main_file(xml_path: Path) -> Optional[MainFileData]:
     return MainFileData(
         doc_title=langue or kurzue or jurabk or "",
         short_title=jurabk or kurzue or "",
+        short_name=kurzue,  # e.g. "Kreislaufwirtschaftsgesetz" for langue "Gesetz zur Förderung der Kreislaufwirtschaft ..."
         url=_build_url(xml_path, norm.get("doknr") or root.get("doknr")),
         internal_short_title=_text(meta, "amtabk"),
         inkraft=None,  # not present in GII XML
