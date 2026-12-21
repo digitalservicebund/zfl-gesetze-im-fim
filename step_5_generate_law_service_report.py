@@ -10,7 +10,7 @@ Inputs:
     data/processes.json                         processes (process id == leistungsschluessel)
 
 Output:
-    reports/law_service_report.html                 laws with their services and processes
+    reports/index.html                 laws with their services and processes
     reports/unmatched_rechtsgrundlagen_report.html  services with Rechtsgrundlagen that matched no law
     reports/assets/                                 shared CSS/JS, KERN UX CSS and fonts (copied from templates/)
 """
@@ -37,7 +37,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 KERN_DIR = os.path.join(TEMPLATE_DIR, "vendor", "kern")
 REPORTS_DIR = os.path.join(BASE_DIR, "reports")
-LAWS_PAGE = "law_service_report.html"
+LAWS_PAGE = "index.html"
 UNMATCHED_PAGE = "unmatched_rechtsgrundlagen_report.html"
 NAV = [
     {"href": LAWS_PAGE, "label": "Gesetze"},
@@ -303,7 +303,7 @@ def main() -> None:
         },
     }
     pages = [
-        (LAWS_PAGE, {"page_title": "Gesetze", "laws": laws}),
+        (LAWS_PAGE, {"page_title": "Gesetze im FIM", "laws": laws}),
         (UNMATCHED_PAGE, {"page_title": "Nicht zugeordnete Rechtsgrundlagen",
                           "unmatched_services": unmatched_services}),
     ]
