@@ -12,7 +12,7 @@ from utils import split_rechtsgrundlagen_str
 
 choices = []
 choice_to_eli_mapping = {}
-with open("data/ldml_files_output.json", "r", encoding='utf-8') as f:
+with open("data/gii/main_files.json", "r", encoding='utf-8') as f:
     data = json.load(f)
     for item in data["items"]:
         doc_title = item["doc_title"]
@@ -40,15 +40,15 @@ def check_abbreviation_match(candidate: str, target: str) -> bool:
     abbreviations_target = re.findall(abbreviation_regex, target)
     if not abbreviations_target:
         return True
-    intersection = set(abbreviations_target).intersection(abbreviations)
+    intersection = {a.lower() for a in abbreviations_target}.intersection(a.lower() for a in abbreviations)
     if not intersection:
         print(f"Discarding match based on abbreviations: {abbreviations}, {abbreviations_target}")
         return False
     return True
 
-with open("data/raw_services_list.json", "r", encoding='utf-8') as f:
+with open("data/leistung-steckbriefe.json", "r", encoding='utf-8') as f:
     data = json.load(f)
-    for item in data["services"]:
+    for item in data["items"]:
         
         rechtsgrundlagen = item["rechtsgrundlagen"]
         rechtsgrundlagen = split_rechtsgrundlagen_str(rechtsgrundlagen)
