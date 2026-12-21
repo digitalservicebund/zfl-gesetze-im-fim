@@ -13,4 +13,4 @@ RapidFuzz==3.13.0
 requests==2.32.4
 six==1.17.0
 tzdata==2025.2
-urllib3==2.5.0
+urllib3==2.8.0
