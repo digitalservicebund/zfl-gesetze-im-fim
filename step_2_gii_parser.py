@@ -18,6 +18,7 @@ logger = getLogger(__name__)
 class MainFileData:
     doc_title: str
     short_title: str
+    url: Optional[str]
     internal_short_title: Optional[str]
     inkraft: Optional[str]
     ausserkraft: Optional[str]
@@ -28,6 +29,19 @@ class MainFileData:
 
 EXTRACTED_DIR = Path("data/gii/extracted")
 OUTPUT_PATH = Path("data/gii/main_files.json")
+GII_BASE_URL = "https://www.gesetze-im-internet.de"
+
+
+def _build_url(xml_path: Path, doknr: Optional[str]) -> Optional[str]:
+    """Build the GII HTML URL, e.g. https://www.gesetze-im-internet.de/c5gleichwv/BJNR05B0A0025.html
+
+    The slug comes from the extraction directory, named "<index>-<slug>" by step_2_gii_download.py.
+    """
+    prefix, sep, slug = xml_path.parent.name.partition("-")
+    if not sep or not prefix.isdigit() or not slug:
+        return None
+    doknr = doknr or xml_path.stem
+    return f"{GII_BASE_URL}/{slug}/{doknr}.html"
 
 
 def _text(parent: ET.Element, tag: str) -> Optional[str]:
@@ -45,7 +59,9 @@ def parse_main_file(xml_path: Path) -> Optional[MainFileData]:
     """
     root = ET.parse(xml_path).getroot()
     norm = root.find("norm")
-    meta = norm.find("metadaten") if norm is not None else None
+    if norm is None:
+        return None
+    meta = norm.find("metadaten")
     if meta is None:
         return None
 
@@ -55,6 +71,7 @@ def parse_main_file(xml_path: Path) -> Optional[MainFileData]:
     return MainFileData(
         doc_title=langue or kurzue or jurabk or "",
         short_title=jurabk or kurzue or "",
+        url=_build_url(xml_path, norm.get("doknr") or root.get("doknr")),
         internal_short_title=_text(meta, "amtabk"),
         inkraft=None,  # not present in GII XML
         ausserkraft=None,  # not present in GII XML

@@ -8,19 +8,14 @@ from rapidfuzz import fuzz, process, utils
 
 # Add the current directory to Python path to import from step_1_scraper.py
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from utils import split_rechtsgrundlagen_str
+from utils import split_rechtsgrundlagen_str, build_law_choice, check_abbreviation_match
 
 choices = []
 choice_to_eli_mapping = {}
 with open("data/gii/main_files.json", "r", encoding='utf-8') as f:
     data = json.load(f)
     for item in data["items"]:
-        doc_title = item["doc_title"]
-        short_title = item["short_title"]
-        internal_short_title = item["internal_short_title"]
-        choice = f"{doc_title} ({short_title})" if short_title else doc_title
-        if internal_short_title and internal_short_title != short_title:
-            choice += f" ({internal_short_title})"
+        choice = build_law_choice(item)
         choices.append(choice)
         choice_to_eli_mapping[choice] = item["work_eli"]
 
@@ -30,21 +25,6 @@ counter = 0
 max_iterations = 0
 
 memo = {}
-
-abbreviation_regex = r"\(([A-Z][a-z]*[A-Z]\w*)\)"
-
-def check_abbreviation_match(candidate: str, target: str) -> bool:
-    abbreviations = re.findall(abbreviation_regex, candidate)
-    if not abbreviations:
-        return True
-    abbreviations_target = re.findall(abbreviation_regex, target)
-    if not abbreviations_target:
-        return True
-    intersection = {a.lower() for a in abbreviations_target}.intersection(a.lower() for a in abbreviations)
-    if not intersection:
-        print(f"Discarding match based on abbreviations: {abbreviations}, {abbreviations_target}")
-        return False
-    return True
 
 with open("data/leistung-steckbriefe.json", "r", encoding='utf-8') as f:
     data = json.load(f)
@@ -64,7 +44,7 @@ with open("data/leistung-steckbriefe.json", "r", encoding='utf-8') as f:
 
             if result and result[1] > 80:
                 match, score, index = result
-                if match in choice_to_eli_mapping and check_abbreviation_match(rechtsgrundlage, match):
+                if match in choice_to_eli_mapping and check_abbreviation_match(rechtsgrundlage, match, verbose=True):
                     eli = choice_to_eli_mapping[match]
                 else:
                     eli = None

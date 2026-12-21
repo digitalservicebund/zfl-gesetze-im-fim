@@ -1,0 +1,40 @@
+{% extends "report_base.html" %}
+
+{% block intro %}
+<p class="kern-body">
+    {{ stats.unmatched_services | num }} FIM-Leistungen nennen mindestens eine Rechtsgrundlage
+    ({{ stats.unmatched_refs | num }} insgesamt), die keinem Gesetz aus <em>Gesetze im Internet</em>
+    zugeordnet werden konnte, z. B. EU-Recht, Landesrecht oder abweichende Schreibweisen.
+    Leistungen, die zusätzlich zugeordnete Rechtsgrundlagen haben, erscheinen auch im Bericht
+    <a class="kern-link" href="{{ laws_href }}">Gesetze</a>.
+</p>
+{% endblock %}
+
+{% block content %}
+<section class="stack" aria-labelledby="unmatched-heading">
+    <h2 id="unmatched-heading" class="kern-heading-medium">Leistungen</h2>
+
+    <div class="controls" role="search">
+        <div class="kern-form-input">
+            <label class="kern-label" for="unmatched-search">Leistung oder Rechtsgrundlage suchen</label>
+            <input class="kern-form-input__input" id="unmatched-search" type="search" autocomplete="off"
+                   data-filter-list="unmatched-list" data-filter-count="unmatched-count" data-filter-empty="unmatched-empty">
+        </div>
+        <p class="kern-body kern-body--small muted" aria-live="polite"><span id="unmatched-count">{{ unmatched_services | length | num }}</span> von {{ unmatched_services | length | num }} Leistungen</p>
+    </div>
+
+    <ul class="unmatched-list kern-body" id="unmatched-list">
+        {%- for service in unmatched_services %}
+        <li>
+            <a class="kern-link tree-service" href="{{ service.url }}" target="_blank" rel="noopener">{{ service.name }}</a> <span class="tree-key">{{ service.key }}</span>
+            <ul>
+                {%- for rg in service.unmatched %}
+                <li>{{ rg }}</li>
+                {%- endfor %}
+            </ul>
+        </li>
+        {%- endfor %}
+    </ul>
+    <p class="kern-body empty-hint muted" id="unmatched-empty" hidden>Keine Leistungen gefunden.</p>
+</section>
+{% endblock %}
